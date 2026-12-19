@@ -457,7 +457,7 @@ function renderTest() {
   render(`
   <div class="wrap">
     <div class="testbar"><span class="tm" id="tm">30:00</span><div class="bar"><i id="tbar"></i></div><button class="btn small" data-act="submit" style="background:#fff;color:#4c1d95;box-shadow:none">تسليم</button></div>
-    <div class="sec-head" style="margin-top:0"><h2>${T.full ? 'نموذج ١٣' : 'امتحان ' + T.n}</h2><span>${esc(T.full ? 'Guidance Model (13)' : u.theme_en)}</span></div>
+    <div class="sec-head" style="margin-top:0"><h2>${T.t.full ? 'نموذج ١٣' : 'امتحان ' + T.n}</h2><span>${esc(T.t.full ? 'Guidance Model (13)' : u.theme_en)}</span></div>
     ${body}
     <button class="btn" data-act="submit" style="margin:8px 0 20px">تسليم الامتحان</button>
     <div class="foot">Mr. Mohammed Gamal · English Teacher</div>
@@ -866,7 +866,7 @@ function route() {
 window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    DATA = await fetch('content.json?v=9').then((r) => r.json());
+    DATA = await fetch('content.json?v=10').then((r) => r.json());
   } catch (e) {
     document.getElementById('app').innerHTML = '<div class="wrap"><div class="card"><h3>مشكلة في التحميل</h3><p>افتح الصفحة من خلال السيرفر (مش من الملف مباشرة).</p></div></div>';
     return;
