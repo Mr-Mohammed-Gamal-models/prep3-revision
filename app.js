@@ -580,6 +580,23 @@ function viewCert(n) {
 /* ---------- video ---------- */
 let P3PLAYER = null;
 function fmtT(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+let PENDING = null;
+function applySeek(t) {
+  const p = window.P3PLAYER || P3PLAYER;
+  if (!p || typeof p.seekTo !== 'function') return false;
+  try { p.seekTo(t, true); } catch (e) { return false; }
+  let n = 0;
+  const tick = () => {
+    try {
+      const st = p.getPlayerState();
+      if (st === 1 || st === 3) return;
+      p.playVideo();
+    } catch (e) { return; }
+    if (++n < 10) setTimeout(tick, 350);
+  };
+  setTimeout(tick, 200);
+  return true;
+}
 function createYT(id) {
   const box = document.getElementById('ytplayer');
   if (!box || !window.YT || !window.YT.Player) return;
@@ -587,7 +604,7 @@ function createYT(id) {
     P3PLAYER = new YT.Player('ytplayer', {
       videoId: id,
       playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
-      events: { onReady: function () { window.P3PLAYER = P3PLAYER; } }
+      events: { onReady: function () { window.P3PLAYER = P3PLAYER; if (PENDING != null) { const t = PENDING; PENDING = null; applySeek(t); } } }
     });
   } catch (e) { /* leave the YouTube fallback in place */ }
 }
@@ -762,16 +779,21 @@ document.addEventListener('click', (e) => {
   }
   if (act === 'seek') {
     const t = +el.dataset.t, un = el.dataset.u;
-    const p = window.P3PLAYER || P3PLAYER;
-    if (p && typeof p.seekTo === 'function') {
-      p.seekTo(t, true);
-      if (typeof p.playVideo === 'function') p.playVideo();
-      $$('.vrow').forEach((r) => r.classList.toggle('on', r === el));
-      const st = $('#seekState');
-      if (st) st.textContent = 'شغال من ' + fmtT(t) + ' — جرامر وحدة ' + un;
+    $$('.vrow').forEach((r) => r.classList.toggle('on', r === el));
+    const st = $('#seekState');
+    if (st) st.textContent = 'شغال من ' + fmtT(t) + ' — جرامر وحدة ' + un;
+    if (applySeek(t)) {
       toast('الفيديو راح لجرامر وحدة ' + un);
     } else {
-      window.open(DATA.meta.video.url + '?t=' + t, '_blank');
+      PENDING = t;
+      setTimeout(() => {
+        if (PENDING === t && !applySeek(t)) {
+          PENDING = null;
+          window.open(DATA.meta.video.url + '?t=' + t, '_blank');
+        } else if (PENDING === t) {
+          PENDING = null;
+        }
+      }, 2500);
     }
   }
   if (act === 'starttest') { startTest(+el.dataset.n, el.dataset.mode); }
@@ -826,7 +848,7 @@ function route() {
 window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    DATA = await fetch('content.json?v=3').then((r) => r.json());
+    DATA = await fetch('content.json?v=4').then((r) => r.json());
   } catch (e) {
     document.getElementById('app').innerHTML = '<div class="wrap"><div class="card"><h3>مشكلة في التحميل</h3><p>افتح الصفحة من خلال السيرفر (مش من الملف مباشرة).</p></div></div>';
     return;
