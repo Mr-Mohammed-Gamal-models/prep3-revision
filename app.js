@@ -826,7 +826,7 @@ function route() {
 window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    DATA = await fetch('content.json').then((r) => r.json());
+    DATA = await fetch('content.json?v=3').then((r) => r.json());
   } catch (e) {
     document.getElementById('app').innerHTML = '<div class="wrap"><div class="card"><h3>مشكلة في التحميل</h3><p>افتح الصفحة من خلال السيرفر (مش من الملف مباشرة).</p></div></div>';
     return;
