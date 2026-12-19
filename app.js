@@ -591,16 +591,12 @@ function applySeek(t) {
   let n = 0;
   const tick = () => {
     try {
+      p.seekTo(t, true);
       const st = p.getPlayerState();
       if (st === 1 || st === 3) return;
-      if (st === -1 && typeof p.loadVideoById === 'function') {
-        p.loadVideoById({ videoId: DATA.meta.video.id, startSeconds: t });
-      } else {
-        p.seekTo(t, true);
-        p.playVideo();
-      }
+      p.playVideo();
     } catch (e) { /* keep trying */ }
-    if (++n < 14) setTimeout(tick, 450);
+    if (++n < 16) setTimeout(tick, 450);
   };
   tick();
   return true;
@@ -867,7 +863,7 @@ function route() {
 window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    DATA = await fetch('content.json?v=6').then((r) => r.json());
+    DATA = await fetch('content.json?v=7').then((r) => r.json());
   } catch (e) {
     document.getElementById('app').innerHTML = '<div class="wrap"><div class="card"><h3>مشكلة في التحميل</h3><p>افتح الصفحة من خلال السيرفر (مش من الملف مباشرة).</p></div></div>';
     return;
