@@ -578,15 +578,45 @@ function viewCert(n) {
 }
 
 /* ---------- video ---------- */
+let P3PLAYER = null;
+function fmtT(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+function createYT(id) {
+  const box = document.getElementById('ytplayer');
+  if (!box || !window.YT || !window.YT.Player) return;
+  try {
+    P3PLAYER = new YT.Player('ytplayer', {
+      videoId: id,
+      playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+      events: { onReady: function () { window.P3PLAYER = P3PLAYER; } }
+    });
+  } catch (e) { /* leave the YouTube fallback in place */ }
+}
+function mountYT(id) {
+  window.__ytId = id;
+  if (window.YT && window.YT.Player) { createYT(id); return; }
+  if (!window.__ytLoading) {
+    window.__ytLoading = true;
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.onload = function () { if (window.YT && window.YT.Player) createYT(window.__ytId); };
+    document.head.appendChild(s);
+    window.onYouTubeIframeAPIReady = function () { createYT(window.__ytId); };
+  }
+}
 function viewVideo() {
   const v = DATA.meta.video;
+  const rows = DATA.units.map((u) => `
+    <button class="vrow" data-act="seek" data-t="${u.video_t || 0}" data-u="${u.u}">
+      <span class="vn">${u.u}</span>
+      <span class="vt"><span class="en">${esc(u.grammar_en)}</span><small>${esc(u.grammar_ar)}</small></span>
+      <span class="vtime">${fmtT(u.video_t || 0)}</span>
+      <span class="vgo">${ico('play', 14)}</span>
+    </button>`).join('');
   render(`
   <div class="wrap">
     <a class="back" href="#/">‹ الرئيسية</a>
     <div class="sec-head"><h2>فيديو شرح الجرامر</h2><span>${esc(v.dur)}</span></div>
-    <div class="video-frame">
-      <iframe src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?rel=0&modestbranding=1" title="${esc(v.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
-    </div>
+    <div class="video-frame"><div id="ytplayer"></div></div>
     <div class="vid-meta">
       <div class="vm-ico">${ico('play', 20)}</div>
       <div style="min-width:0">
@@ -595,9 +625,11 @@ function viewVideo() {
       </div>
     </div>
     <div class="card">
-      <h3>الفيديو بيشرح إيه؟</h3>
-      ${DATA.units.map((u) => `<p style="margin:0 0 8px"><span class="chip">وحدة ${u.u}</span> <span class="en" style="font-weight:600">${esc(u.grammar_en)}</span> — ${esc(u.grammar_ar)}</p>`).join('')}
-      <p style="margin:8px 0 0;font-size:12.5px">الشرح بالمصري والأمثلة بالإنجليزي على الشاشة، وفي آخر الفيديو كويز ست أسئلة بالإجابات.</p>
+      <h3>دوس على الوحدة والفيديو يروح لجرامرها</h3>
+      <p style="margin:0 0 10px;font-size:12.5px">كل وحدة ليها وقتها في الفيديو. دوس على الوحدة، والفيديو هيتقدّم لنفس اللحظة ويكمّل من هناك.</p>
+      ${rows}
+      <div id="seekState" style="margin-top:8px;font-size:12px;font-weight:700;color:#6d28d9"></div>
+      <p style="margin:10px 0 0;font-size:12px;color:#7a6b9c">الشرح بالمصري والأمثلة بالإنجليزي على الشاشة، وفي آخر الفيديو كويز ست أسئلة بالإجابات.</p>
     </div>
     <div class="card">
       <h3>لو الفيديو مش بيفتح جوه الصفحة</h3>
@@ -606,6 +638,7 @@ function viewVideo() {
     </div>
     <div class="foot">Mr. Mohammed Gamal · English Teacher</div>
   </div>`, 'video');
+  mountYT(v.id);
 }
 
 /* ---------- paper shape ---------- */
@@ -726,6 +759,20 @@ document.addEventListener('click', (e) => {
     if (ok) { markUnit(id, true); toast('صح! تمام'); }
     else { toast('قارن إجابتك بالنموذج وقيّم نفسك'); }
     if (u) refreshUnit(u);
+  }
+  if (act === 'seek') {
+    const t = +el.dataset.t, un = el.dataset.u;
+    const p = window.P3PLAYER || P3PLAYER;
+    if (p && typeof p.seekTo === 'function') {
+      p.seekTo(t, true);
+      if (typeof p.playVideo === 'function') p.playVideo();
+      $$('.vrow').forEach((r) => r.classList.toggle('on', r === el));
+      const st = $('#seekState');
+      if (st) st.textContent = 'شغال من ' + fmtT(t) + ' — جرامر وحدة ' + un;
+      toast('الفيديو راح لجرامر وحدة ' + un);
+    } else {
+      window.open(DATA.meta.video.url + '?t=' + t, '_blank');
+    }
   }
   if (act === 'starttest') { startTest(+el.dataset.n, el.dataset.mode); }
   if (act === 'submit') { submitTest(); }
