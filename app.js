@@ -589,12 +589,15 @@ function applySeek(t) {
   const p = window.P3PLAYER || P3PLAYER;
   if (!playerReady()) return false;
   let n = 0;
+  let landed = false;
   const tick = () => {
     try {
-      p.seekTo(t, true);
+      const cur = p.getCurrentTime();
       const st = p.getPlayerState();
-      if (st === 1 || st === 3) return;
-      p.playVideo();
+      if (!landed && Math.abs(cur - t) <= 2) landed = true;
+      if (!landed) p.seekTo(t, true);
+      if (st !== 1 && st !== 3) p.playVideo();
+      if (landed && (st === 1 || st === 3)) return;
     } catch (e) { /* keep trying */ }
     if (++n < 16) setTimeout(tick, 450);
   };
@@ -863,7 +866,7 @@ function route() {
 window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    DATA = await fetch('content.json?v=7').then((r) => r.json());
+    DATA = await fetch('content.json?v=8').then((r) => r.json());
   } catch (e) {
     document.getElementById('app').innerHTML = '<div class="wrap"><div class="card"><h3>مشكلة في التحميل</h3><p>افتح الصفحة من خلال السيرفر (مش من الملف مباشرة).</p></div></div>';
     return;
