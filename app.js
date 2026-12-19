@@ -117,7 +117,7 @@ function viewHome() {
   const last = lastLabel();
   const tiles = [
     ['#/units', 'v1', 'book', 'الوحدات الستة', 'كلمات وقراءة وقصة وجرامر وحوار لكل وحدة'],
-    ['#/exams', 'v2', 'pen', 'الامتحانات', '١٢ امتحان كامل على شكل ورقة الامتحان'],
+    ['#/exams', 'v2', 'pen', 'الامتحانات', '١٣ امتحان كامل على شكل ورقة الامتحان'],
     ['#/video', 'v3', 'play', 'فيديو الجرامر', 'شرح الجرامر كله في فيديو واحد من القناة'],
     ['#/paper', 'v4', 'doc', 'شكل ورقة الامتحان', '٧ أسئلة ودرجاتها ونصايح لكل سؤال'],
   ];
@@ -126,13 +126,13 @@ function viewHome() {
     <div class="hero">
       <div class="eyebrow">الصف الثالث الإعدادي</div>
       <h1>Mr. Mohammed Gamal</h1>
-      <p>مراجعة اللغة الإنجليزية كاملة: ست وحدات، اثنا عشر امتحانًا، وشرح الجرامر على الفيديو. ابدأ من أي مكان، والموقع بيحفظ تقدمك.</p>
-      <div class="hero-chips"><span>٦ وحدات</span><span>١٢ امتحان</span><span>٣٠ درجة</span></div>
+      <p>مراجعة اللغة الإنجليزية كاملة: ست وحدات، ثلاثة عشر امتحانًا، وشرح الجرامر على الفيديو. ابدأ من أي مكان، والموقع بيحفظ تقدمك.</p>
+      <div class="hero-chips"><span>٦ وحدات</span><span>١٣ امتحان</span><span>٣٠ درجة</span></div>
     </div>
     <div class="stats">
       <div class="stat"><b>${starsN}</b><span>نجومك</span></div>
       <div class="stat"><b>${bp}%</b><span>أفضل نتيجة</span></div>
-      <div class="stat"><b>${done}/12</b><span>امتحانات خلصتها</span></div>
+      <div class="stat"><b>${done}/13</b><span>امتحانات خلصتها</span></div>
     </div>
     ${last ? `<a class="continue" href="${S.last}"><div class="c-ico">${ico('refresh', 20)}</div><div class="c-txt"><b>كمّل من حيث وقفت</b><small>${esc(last)}</small></div><div class="chip">افتح</div></a>` : ''}
     <div class="tiles">
@@ -337,7 +337,7 @@ function viewExams() {
   render(`
   <div class="wrap">
     <a class="back" href="#/">‹ الرئيسية</a>
-    <div class="sec-head"><h2>١٢ امتحان على شكل الورقة</h2><span>٣٠ درجة · ٣٠ دقيقة</span></div>
+    <div class="sec-head"><h2>١٣ امتحان على شكل الورقة</h2><span>٣٠ درجة · ٣٠ دقيقة</span></div>
     <div class="card" style="padding:12px">
       <p style="margin:0;font-size:12.5px">كل امتحان زي ورقة الامتحان بالظبط: ٧ أسئلة، ٣٠ درجة، ومؤقت بيبدأ لوحده. الاختيار من متعدد بيتصحح أوتوماتيك، والأسئلة المقالية بتقارن إجابتك بالنموذج وتقيّم نفسك.</p>
     </div>
@@ -348,8 +348,8 @@ function viewExams() {
       return `<a class="exam-card" href="#/test/${t.n}">
         <div class="e-num">${t.n}</div>
         <div class="e-body">
-          <h4>امتحان ${t.n} — الوحدة ${u.u}</h4>
-          <small class="en">${esc(u.theme_en)}</small>
+          <h4>${t.full ? 'نموذج ١٣ — امتحان شامل' : 'امتحان ' + t.n + ' — الوحدة ' + u.u}</h4>
+          <small class="en">${esc(t.full ? 'Guidance Model (13) · The Thirteenth Model' : u.theme_en)}</small>
           <div style="margin-top:4px">${r ? stars(st) + ` <span style="font-size:11px;font-weight:800;color:#6d28d9">${r.best}/30</span>` : '<span class="chip">لسه مجربتوش</span>'}</div>
         </div>
         ${r ? ring(pct) : '<div class="chip gold">ابدأ</div>'}
@@ -388,8 +388,8 @@ function viewTest(n) {
   <div class="wrap">
     <a class="back" href="#/exams">‹ كل الامتحانات</a>
     <div class="hero" style="padding:20px">
-      <div class="eyebrow">امتحان ${n} · الوحدة ${u.u}</div>
-      <h1 style="font-size:26px">${esc(u.theme_en)}</h1>
+      <div class="eyebrow">${t.full ? 'نموذج ١٣ · امتحان شامل' : 'امتحان ' + n + ' · الوحدة ' + u.u}</div>
+      <h1 style="font-size:26px">${esc(t.full ? 'Guidance Model (13)' : u.theme_en)}</h1>
       <p>${esc(t.src)} — ٧ أسئلة، ٣٠ درجة، ٣٠ دقيقة. المؤقت بيبدأ أول ما تضغط "ابدأ".</p>
       <div class="hero-chips"><span>٩ درجات أوتوماتيك</span><span>٢١ درجة تقييم ذاتي</span></div>
     </div>
@@ -457,7 +457,7 @@ function renderTest() {
   render(`
   <div class="wrap">
     <div class="testbar"><span class="tm" id="tm">30:00</span><div class="bar"><i id="tbar"></i></div><button class="btn small" data-act="submit" style="background:#fff;color:#4c1d95;box-shadow:none">تسليم</button></div>
-    <div class="sec-head" style="margin-top:0"><h2>امتحان ${T.n}</h2><span>${esc(u.theme_en)}</span></div>
+    <div class="sec-head" style="margin-top:0"><h2>${T.full ? 'نموذج ١٣' : 'امتحان ' + T.n}</h2><span>${esc(T.full ? 'Guidance Model (13)' : u.theme_en)}</span></div>
     ${body}
     <button class="btn" data-act="submit" style="margin:8px 0 20px">تسليم الامتحان</button>
     <div class="foot">Mr. Mohammed Gamal · English Teacher</div>
@@ -866,7 +866,7 @@ function route() {
 window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    DATA = await fetch('content.json?v=8').then((r) => r.json());
+    DATA = await fetch('content.json?v=9').then((r) => r.json());
   } catch (e) {
     document.getElementById('app').innerHTML = '<div class="wrap"><div class="card"><h3>مشكلة في التحميل</h3><p>افتح الصفحة من خلال السيرفر (مش من الملف مباشرة).</p></div></div>';
     return;
