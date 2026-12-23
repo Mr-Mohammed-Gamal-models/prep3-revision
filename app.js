@@ -5,6 +5,24 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const norm = (s) => String(s || '').toLowerCase().replace(/[’‘`]/g, "'").replace(/[.,!?;:"“”()]/g, ' ').replace(/\s+/g, ' ').trim();
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
+/* Underline the word or phrase a question calls "the underlined word/pronoun",
+   so the student can actually see which word is meant. */
+function markPassage(text, items) {
+  const targets = [];
+  (items || []).forEach((it) => {
+    const q = (it && it.q) || '';
+    const m = /underlined\s+(?:word|phrase|pronoun)\s+"([^"]+)"/i.exec(q);
+    if (m && !targets.some((t) => t.toLowerCase() === m[1].toLowerCase())) targets.push(m[1]);
+  });
+  let html = esc(text);
+  targets.forEach((w) => {
+    const ew = esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(^|[^A-Za-z])(' + ew + ')(?![A-Za-z])', 'i');
+    html = html.replace(re, (s0, p1, p2) => p1 + '<u>' + p2 + '</u>');
+  });
+  return html;
+}
+
 const STORE = 'p3rev_v1';
 let S = { name: '', ans: {}, tests: {}, last: '' };
 try { const raw = localStorage.getItem(STORE); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
@@ -261,7 +279,7 @@ function readingHTML(u) {
     return `<details class="passage" ${i === 0 ? 'open' : ''}>
       <summary><span class="en">${esc(r.t)}</span><span class="pm">قطعة ${i + 1}</span></summary>
       <div class="p-body">
-        <div class="p-text en">${esc(r.text)}</div>
+        <div class="p-text en">${markPassage(r.text, r.m.concat(r.q))}</div>
         ${r.m.map((m, j) => mcqBlock(u, base, m, j)).join('')}
         ${r.q.map((q, j) => openBlock(`${base}q${j}`, q.q, q.ans, j + 3)).join('')}
       </div>
@@ -318,7 +336,7 @@ function dialogueHTML(u) {
       <p style="font-size:12.5px;color:#7a6b9c">${esc(d.t)}</p>
       <div class="dlg">
         ${d.lines.map((l) => l.g
-          ? `<div class="ln"><span class="who">${esc(l.w)} :</span><span class="gap"><input class="ansbox" dir="auto" placeholder="(${l.g}) اكتب الرد…" data-act="draft" data-id="u${u.u}:dialogue:d${i}g${l.g}"><button class="btn ghost small" data-act="reveal" data-id="u${u.u}:dialogue:d${i}g${l.g}" style="width:100%">شوف الرد النموذجي</button></span></div>`
+          ? `<div class="ln"><span class="who">${esc(l.w)} :</span><span class="gap">${l.x ? `<span class="say" style="flex:none">${esc(l.x)}</span>` : ''}<input class="ansbox" dir="auto" placeholder="(${l.g}) اكتب الرد…" data-act="draft" data-id="u${u.u}:dialogue:d${i}g${l.g}"><button class="btn ghost small" data-act="reveal" data-id="u${u.u}:dialogue:d${i}g${l.g}" style="width:100%">شوف الرد النموذجي</button></span></div>`
           : `<div class="ln"><span class="who">${esc(l.w)} :</span><span class="say">${esc(l.x)}</span></div>`).join('')}
       </div>
       ${d.gaps.map((g) => `<div class="model hidden" data-model="u${u.u}:dialogue:d${i}g${g.n}"><span class="lbl">الرد النموذجي (${g.n})</span><span class="en">${esc(g.ans)}</span></div>
@@ -436,8 +454,8 @@ function renderTest() {
   const { t, u, secs, mode } = T;
   const body = secs.map((sec) => `
     <div class="qsec"><h3>${esc(sec.title)}</h3><span class="mk">${sec.note}</span></div>
-    ${sec.text ? `<details class="passage" open><summary><span>النص</span><span class="pm">اقرأه كويس</span></summary><div class="p-body"><div class="p-text en">${esc(sec.text)}</div></div></details>` : ''}
-    ${sec.dialogue ? `<div class="card"><p style="font-size:12.5px;color:#7a6b9c;margin-bottom:8px">${esc(sec.dialogue.t)}</p><div class="dlg">${sec.dialogue.lines.map((l) => l.g ? `<div class="ln"><span class="who">${esc(l.w)} :</span><span class="say" style="flex:1"><input class="ansbox" dir="auto" data-act="tdraft" data-k="${sec.key}:${l.g}" placeholder="(${l.g})"></span></div>` : `<div class="ln"><span class="who">${esc(l.w)} :</span><span class="say">${esc(l.x)}</span></div>`).join('')}</div></div>` : ''}
+    ${sec.text ? `<details class="passage" open><summary><span>النص</span><span class="pm">اقرأه كويس</span></summary><div class="p-body"><div class="p-text en">${markPassage(sec.text, sec.items)}</div></div></details>` : ''}
+    ${sec.dialogue ? `<div class="card"><p style="font-size:12.5px;color:#7a6b9c;margin-bottom:8px">${esc(sec.dialogue.t)}</p><div class="dlg">${sec.dialogue.lines.map((l) => l.g ? `<div class="ln"><span class="who">${esc(l.w)} :</span><span class="say" style="flex:1">${l.x ? `${esc(l.x)} ` : ''}<input class="ansbox" dir="auto" data-act="tdraft" data-k="${sec.key}:${l.g}" placeholder="(${l.g})" style="margin-top:4px"></span></div>` : `<div class="ln"><span class="who">${esc(l.w)} :</span><span class="say">${esc(l.x)}</span></div>`).join('')}</div></div>` : ''}
     ${sec.writing ? `<div class="card"><div class="en" style="font-weight:600;font-size:14px;margin-bottom:8px">${esc(sec.writing.topic)}</div>
       ${sec.writing.kind === 'email' ? `<div class="en" style="font-size:12.5px;color:#7a6b9c;margin-bottom:8px">From: ${esc(sec.writing.from)} · To: ${esc(sec.writing.to)} · Subject: ${esc(sec.writing.subject)}</div>` : ''}
       <textarea class="ansbox en" dir="auto" rows="9" data-act="tdraft" data-k="${sec.key}:wr" placeholder="اكتب هنا… (${sec.writing.kind === 'email' ? 'To / From / Subject + الرسالة' : 'موضوع من ١١٠ كلمة'})"></textarea>
