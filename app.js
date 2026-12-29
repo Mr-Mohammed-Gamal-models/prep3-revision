@@ -3,6 +3,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s || '').toLowerCase().replace(/[’‘`]/g, "'").replace(/[.,!?;:"“”()]/g, ' ').replace(/\s+/g, ' ').trim();
+/* مقارنة عادلة: علامات الترقيم والمسافات وحالة الحروف مش بتأثر على الدرجة */
+function sqz(s){return String(s==null?"":s).toLowerCase().replace(/[\u2019\u2018\u201c\u201d`\u00b4]/g,"").replace(/[^0-9a-z\u0600-\u06FF]+/g,"")}
+function sqzEq(a,b){var x=sqz(a);return !!x&&x===sqz(b)}
+
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 /* Underline the word or phrase a question calls "the underlined word/pronoun",
@@ -822,7 +826,7 @@ document.addEventListener('click', (e) => {
     try { list = JSON.parse(el.dataset.ans || '[]'); } catch (err) {}
     const inp = el.closest('.q').querySelector('input.ansbox');
     const val = norm(inp ? inp.value : '');
-    const ok = val && list.some((a) => norm(a) === val || norm(a).replace(/\.$/, '') === val);
+    const ok = val && list.some((a) => norm(a) === val || norm(a).replace(/\.$/, '') === val || sqzEq(a, inp ? inp.value : ''));
     const m = document.querySelector('[data-model="' + id + '"]');
     const s = document.querySelector('[data-self="' + id + '"]');
     if (m) m.classList.remove('hidden');
